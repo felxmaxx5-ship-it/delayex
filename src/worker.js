@@ -152,6 +152,12 @@ route('GET', /^\/api\/site$/, null, async ({ db }) => {
   const pick = ['site_name', 'telegram', 'payment_instructions', 'payment_methods', 'refund_policy', 'about', 'terms', 'privacy'];
   return json({ settings: Object.fromEntries(pick.map(k => [k, s[k] ?? ''])), categories });
 });
+// Setup check: says only whether the admin secret is present and whether any admin exists. No emails or details.
+route('GET', /^\/api\/setup-status$/, null, async ({ db, env }) => json({
+  admin_email_secret_set: !!(env.ADMIN_EMAIL && String(env.ADMIN_EMAIL).includes('@')),
+  admin_password_secret_set: !!env.ADMIN_PASSWORD,
+  admin_account_exists: !!(await one(db, `SELECT 1 FROM users WHERE role='admin'`)),
+}));
 route('GET', /^\/api\/products$/, null, async ({ db }) => json(await all(db, PUBLIC_PRODUCT + ' ORDER BY c.sort, p.sort, p.id')));
 route('GET', /^\/api\/products\/(\d+)$/, null, async ({ db, p }) => {
   const r = await one(db, PUBLIC_PRODUCT + ' AND p.id=?', Number(p[1]));
