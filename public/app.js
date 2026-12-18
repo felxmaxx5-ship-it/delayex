@@ -62,8 +62,9 @@ const loadProducts = async () => { S.products = await api('/products'); };
 const initials = n => /^nyxa/i.test(n) ? 'NX' : String(n || '').replace(/\b(AI|API|Services)\b/gi, '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'AI';
 const logo = (src, name, big) => `<span class="lg${big ? ' big' : ''}">${src ? `<img src="${esc(src)}" alt="${esc(name)} logo" loading="lazy">` : esc(initials(name))}</span>`;
 
-const card = p => `
-<article class="card">
+const card = (p, preview) => `
+<article class="card${preview ? ' preview' : ''}">
+  ${preview ? '<span class="pvbadge">Preview only</span>' : ''}
   ${p.offer_label ? `<span class="badge tag offer">${esc(p.offer_label)}</span>` : p.popular ? '<span class="badge tag blue">Popular</span>' : p.featured ? '<span class="badge tag blue">Featured</span>' : ''}
   <div class="brand">${logo(p.logo, p.category_name)}<div><b class="bname">${esc(p.category_name)}</b><div class="cat">${SECTION_SHORT[p.section]}</div></div></div>
   <h3 class="pname">${esc(p.name)}</h3>
@@ -76,9 +77,9 @@ const card = p => `
   </dl>
   ${p.access_type ? `<p class="access"><b>Access type</b>${esc(p.access_type)}</p>` : ''}
   ${p.section !== 'own' && p.auth_program ? `<p class="tiny">Sold under: ${esc(p.auth_program)}</p>` : ''}
-  <div class="row between"><div class="price${p.price_cents == null ? ' ask' : ''}">${usd(p.price_cents)}</div><a class="btn pri" href="#/checkout/${p.id}">BUY NOW</a></div>
+  <div class="row between"><div class="price${p.price_cents == null ? ' ask' : ''}">${usd(p.price_cents)}</div>${preview ? '<button class="btn" disabled aria-disabled="true">Not for sale</button>' : `<a class="btn pri" href="#/checkout/${p.id}">BUY NOW</a>`}</div>
 </article>`;
-const grid = (list, emptyMsg) => list.length ? `<div class="grid g3">${list.map(card).join('')}</div>` : `<div class="empty">${emptyMsg}</div>`;
+const grid = (list, emptyMsg) => list.length ? `<div class="grid g3">${list.map(p => card(p)).join('')}</div>` : `<div class="empty">${emptyMsg}</div>`;
 const needLogin = what => `<div class="panel"><h3>Sign in to ${what}</h3><p class="muted small">You need an account so we can track your payments and orders.</p><div class="row"><a class="btn pri" href="#/login?r=${encodeURIComponent(location.hash)}">Sign in</a><a class="btn" href="#/register?r=${encodeURIComponent(location.hash)}">Create account</a></div></div>`;
 const pageHead = (kick, title, lead) => `<div class="head"><span class="kick">${kick}</span><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>`;
 
@@ -228,7 +229,7 @@ V.products.bind = (params, q) => {
     $('#pgrid').innerHTML = (withP.length ? withP.map(c => { const items = list.filter(p => p.category === c.slug); return `
       <section class="bblock" aria-label="${esc(c.name)}">
         <div class="bhead">${logo(c.logo, c.name, true)}<div class="grow"><h2>${esc(c.name)}</h2><span class="muted small">${items.length} ${items.length > 1 ? 'plans' : 'plan'}${c.blurb ? ' · ' + esc(c.blurb) : ''}</span></div><a class="btn sm ghost" href="#/category/${esc(c.slug)}">View brand</a></div>
-        <div class="grid g3">${items.map(card).join('')}</div>
+        <div class="grid g3">${items.map(p => card(p)).join('')}</div>
       </section>`; }).join('') : `<div class="empty">${empty}</div>`)
       + (soon.length ? `<div class="soon"><span class="muted small">Coming soon</span><div class="chips wrapchips">${soon.map(c => `<a class="chip" href="#/category/${esc(c.slug)}">${logo(c.logo, c.name)}${esc(c.name)}</a>`).join('')}</div></div>` : '');
   };
@@ -473,7 +474,7 @@ const notFound = () => `<section class="band"><div class="wrap"><div class="empt
 // =====================================================================
 // ADMIN
 // =====================================================================
-const ADMIN_TABS = [['overview', 'Overview', 'view'], ['products', 'Products', '*'], ['categories', 'Categories', '*'], ['orders', 'Orders', 'orders'], ['deposits', 'Deposits', 'view'], ['refunds', 'Refunds', 'view'], ['requests', 'Customer requests', 'tickets'], ['customers', 'Customers', '*'], ['settings', 'Settings', '*'], ['audit', 'Activity log', '*']];
+const ADMIN_TABS = [['overview', 'Overview', 'view'], ['products', 'Products', '*'], ['categories', 'Categories', '*'], ['orders', 'Orders', 'orders'], ['deposits', 'Deposits', 'view'], ['refunds', 'Refunds', 'view'], ['requests', 'Customer requests', 'tickets'], ['customers', 'Customers', '*'], ['settings', 'Settings', '*'], ['audit', 'Activity log', '*'], ['preview', 'Preview drafts', 'view']];
 V.admin = params => {
   if (!S.me) return `<section class="band"><div class="wrap">${needLogin('open the admin panel')}</div></section>`;
   if (!can('view')) return `<section class="band"><div class="wrap"><div class="empty">You don't have access to the admin panel.</div></div></section>`;
@@ -733,6 +734,18 @@ ADM.settings = async box => {
 };
 
 // ---- Audit ----
+// Admin-only preview of unpublished products, shown with the real customer card. Nothing here can be bought.
+ADM.preview = async box => {
+  const [list, cats] = await Promise.all([api('/admin/products'), api('/admin/categories')]);
+  const drafts = list.filter(p => p.status === 'draft');
+  const withD = cats.filter(c => drafts.some(p => p.category_id === c.id));
+  const shape = (p, c) => ({ ...p, category_name: c.name, logo: c.logo });
+  box.innerHTML = `<div class="notice warn mb"><b>Preview only.</b> Only signed-in admins can see this page. These products are unpublished drafts: customers can't see them, and Buy Now, checkout and payment are switched off.</div>
+  ${withD.length ? withD.map(c => `<section class="bblock">
+    <div class="bhead">${logo(c.logo, c.name, true)}<div class="grow"><h2>${esc(c.name)}</h2><span class="muted small">${c.blurb ? esc(c.blurb) : ''}</span></div></div>
+    <div class="grid g3">${drafts.filter(p => p.category_id === c.id).map(p => card(shape(p, c), true)).join('')}</div></section>`).join('')
+    : '<div class="empty">No draft products to preview.</div>'}`;
+};
 ADM.audit = async box => {
   const list = await api('/admin/audit');
   box.innerHTML = `<h2 class="mb">Activity log</h2><div class="tbl"><table class="stack"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>
