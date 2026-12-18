@@ -1,4 +1,4 @@
-// Nyxa marketplace — Cloudflare Worker (API) + D1 (database). Static files in /public are served by Workers Assets.
+// delayex marketplace — Cloudflare Worker (API) + D1 (database). Static files in /public are served by Workers Assets.
 import { SCHEMA, SCHEMA_VERSION, MIGRATIONS, DEFAULT_SETTINGS, CATEGORIES, SEED_PRODUCTS } from './schema.js';
 
 const SESSION_DAYS = 14;
@@ -149,7 +149,7 @@ route('GET', /^\/api\/site$/, null, async ({ db }) => {
   const categories = await all(db, `SELECT c.slug,c.name,c.blurb,c.logo,
     (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.status='published' AND (p.section='own' OR p.auth_verified=1)) n
     FROM categories c WHERE c.active=1 ORDER BY c.sort,c.name`);
-  const pick = ['site_name', 'telegram', 'payment_instructions', 'payment_methods', 'refund_policy', 'about', 'terms', 'privacy'];
+  const pick = ['site_name', 'telegram', 'binance_id', 'payment_instructions', 'payment_methods', 'refund_policy', 'about', 'terms', 'privacy'];
   return json({ settings: Object.fromEntries(pick.map(k => [k, s[k] ?? ''])), categories });
 });
 // Setup check: says only whether the admin secret is present and whether any admin exists. No emails or details.
@@ -523,13 +523,14 @@ route('PATCH', /^\/api\/admin\/users\/(\d+)\/role$/, '*', async ({ db, body, use
 });
 
 // ---- Settings & audit ----
-const SETTING_KEYS = { site_name: 60, telegram: 40, payment_methods: 300, payment_instructions: 3000, refund_policy: 6000, about: 4000, terms: 10000, privacy: 10000 };
+const SETTING_KEYS = { site_name: 60, telegram: 40, binance_id: 60, payment_methods: 300, payment_instructions: 3000, refund_policy: 6000, about: 4000, terms: 10000, privacy: 10000 };
 route('GET', /^\/api\/admin\/settings$/, '*', async ({ db }) => json(await settingsAll(db)));
 route('PUT', /^\/api\/admin\/settings$/, '*', async ({ db, body, user }) => {
   const st = [];
   for (const [k, max] of Object.entries(SETTING_KEYS)) if (k in body) {
     let v = str(body[k], max, { label: k });
     if (k === 'telegram') { v = v.replace(/^@/, ''); if (!/^[A-Za-z0-9_]{4,32}$/.test(v)) throw bad('Telegram username looks wrong'); }
+    if (k === 'binance_id' && v && !/^[A-Za-z0-9_.@-]{3,60}$/.test(v)) throw bad('Binance ID looks wrong');
     st.push(db.prepare('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(k, v));
   }
   st.push(audit(db, user.id, 'settings.update', Object.keys(body).join(',')));

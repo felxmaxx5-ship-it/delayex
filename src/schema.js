@@ -1,5 +1,5 @@
 // D1 schema and first-run data. Applied automatically by the Worker (idempotent).
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 // Changes to existing databases, by version. Each statement runs once; "duplicate column" errors are ignored.
 export const MIGRATIONS = {
@@ -10,15 +10,24 @@ export const MIGRATIONS = {
     `INSERT INTO categories(slug,name,blurb,sort) SELECT 'ai-subscriptions','AI Subscriptions','Gift subscriptions redeemed on the buyer''s own account. Independent seller, not affiliated with the providers.',1
        WHERE NOT EXISTS (SELECT 1 FROM categories WHERE slug='ai-subscriptions')`,
     ...[
-      ['Claude Pro Gift Link', 'Pro', 'Official reference price: $20/month (Anthropic, US web price, checked 18 Dec 2026). This is not the Nyxa selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 1],
-      ['Claude Max Gift Link', 'Max', 'Official reference price: from $100/month (Anthropic, US web price, checked 18 Dec 2026). This is not the Nyxa selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 2],
-      ['Claude Ultra Gift Link', 'Ultra', 'Official reference price: $200/month (Anthropic, US web price, checked 18 Dec 2026). This is not the Nyxa selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 3],
-      ['ChatGPT Plus Gift', 'Plus', 'Official reference price: $20/month (OpenAI, billed monthly, checked 18 Dec 2026). This is not the Nyxa selling price.', 'ChatGPT gift, redeemed by the buyer on their own ChatGPT account. Availability depends on OpenAI\'s gift rules for the buyer\'s country.', 4],
+      ['Claude Pro Gift Link', 'Pro', 'Official reference price: $20/month (Anthropic, US web price, checked 18 Dec 2026). This is not the delayex selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 1],
+      ['Claude Max Gift Link', 'Max', 'Official reference price: from $100/month (Anthropic, US web price, checked 18 Dec 2026). This is not the delayex selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 2],
+      ['Claude Ultra Gift Link', 'Ultra', 'Official reference price: $200/month (Anthropic, US web price, checked 18 Dec 2026). This is not the delayex selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 3],
+      ['ChatGPT Plus Gift', 'Plus', 'Official reference price: $20/month (OpenAI, billed monthly, checked 18 Dec 2026). This is not the delayex selling price.', 'ChatGPT gift, redeemed by the buyer on their own ChatGPT account. Availability depends on OpenAI\'s gift rules for the buyer\'s country.', 4],
     ].map(([name, plan, desc, access, sort]) =>
       `INSERT INTO products(category_id,section,name,plan,description,duration,access_type,price_cents,status,sort)
        SELECT c.id,'authorized_sub','${name}','${plan}','${desc.replace(/'/g, "''")}','1 Month','${access.replace(/'/g, "''")}',NULL,'draft',${sort}
        FROM categories c WHERE c.slug='ai-subscriptions'
        AND NOT EXISTS (SELECT 1 FROM products WHERE name='${name}')`),
+  ],
+  // Rebrand to delayex, add the Binance ID, and switch the default payment methods.
+  4: [
+    `UPDATE settings SET value='delayex' WHERE key='site_name' AND value='Nyxa'`,
+    `UPDATE settings SET value=REPLACE(value,'Nyxa','delayex') WHERE key IN ('about','terms','privacy','refund_policy','payment_instructions')`,
+    `INSERT OR IGNORE INTO settings(key,value) VALUES ('binance_id','1255665092')`,
+    `UPDATE settings SET value='Binance Pay, Other' WHERE key='payment_methods' AND value='Bank transfer, UPI, USDT (TRC20)'`,
+    `UPDATE categories SET name=REPLACE(name,'Nyxa','delayex'), blurb=REPLACE(blurb,'Nyxa','delayex')`,
+    `UPDATE products SET name=REPLACE(name,'Nyxa','delayex'), description=REPLACE(description,'Nyxa','delayex'), access_type=REPLACE(access_type,'Nyxa','delayex')`,
   ],
 };
 
@@ -44,10 +53,11 @@ export const SCHEMA = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  site_name: 'Nyxa',
+  site_name: 'delayex',
   telegram: 'delayex',
   payment_instructions: '',
-  payment_methods: 'Bank transfer, UPI, USDT (TRC20)',
+  binance_id: '1255665092',
+  payment_methods: 'Binance Pay, Other',
   refund_policy:
 `DRAFT — confirm this matches your real policy in Admin > Settings before going live.
 
@@ -58,17 +68,17 @@ How requests are reviewed
 Every request is reviewed manually by our team. We may ask for details or screenshots on Telegram.
 
 Outcome
-If a request is approved, the amount is returned to your Nyxa wallet unless we agree another method with you in writing. If it is rejected, you will see the reason in your dashboard.
+If a request is approved, the amount is returned to your delayex wallet unless we agree another method with you in writing. If it is rejected, you will see the reason in your dashboard.
 
 Submitting a request does not guarantee a refund. Product-specific warranty terms, where shown on a product, apply as written there.`,
   about:
-`Nyxa is an independent AI marketplace. We sell our own API-powered AI services, and we list third-party subscriptions and credit packages only when we hold a verified authorization to resell them.
+`delayex is an independent AI marketplace. We sell our own API-powered AI services, and we list third-party subscriptions and credit packages only when we hold a verified authorization to resell them.
 
-Nyxa is not affiliated with, endorsed by, or sponsored by any AI company unless a product page states a specific authorization.`,
+delayex is not affiliated with, endorsed by, or sponsored by any AI company unless a product page states a specific authorization.`,
   terms:
 `DRAFT — have these reviewed before going live.
 
-1. Nyxa is an independent platform. Brand names identify the products they belong to and do not imply affiliation.
+1. delayex is an independent platform. Brand names identify the products they belong to and do not imply affiliation.
 2. Product details (duration, credits, access type, warranty) are shown on each product page and at checkout. Please read them before buying.
 3. Wallet balance is added only after we manually verify a deposit. Balance can be used only on this site.
 4. Orders paid through Telegram are confirmed when we verify payment in the chat.
@@ -87,18 +97,18 @@ Contact us on Telegram to ask for a copy of your data or to delete your account.
 };
 
 export const CATEGORIES = [
-  ['nyxa', 'Nyxa API Services', 'Our own AI services, powered by available AI APIs.'],
+  ['nyxa', 'delayex API Services', 'Our own AI services, powered by available AI APIs.'],
   ['grok', 'Grok AI', ''], ['chatgpt', 'ChatGPT', ''], ['kiro', 'Kiro AI', ''],
   ['perplexity', 'Perplexity AI', ''], ['runway', 'Runway ML', ''], ['kling', 'Kling AI', ''],
   ['cursor', 'Cursor AI', ''], ['higgsfield', 'Higgsfield AI', ''], ['claude', 'Claude AI', ''],
   ['gemini', 'Gemini AI', ''], ['lovable', 'Lovable AI', ''], ['veo', 'Veo 3', ''],
 ];
 
-const ACCESS = 'Access on the Nyxa platform, powered by AI APIs. Not an official provider subscription.';
+const ACCESS = 'Access on the delayex platform, powered by AI APIs. Not an official provider subscription.';
 // [category slug, section, name, description, duration, access_type, price_cents, featured, popular, sort]
 export const SEED_PRODUCTS = [
-  ['nyxa', 'own', 'Basic AI Plan', 'Selected AI models on the Nyxa platform with a standard monthly usage allowance. Chat, writing and everyday coding help.', '1 month', ACCESS, 800, 1, 1, 1],
+  ['nyxa', 'own', 'Basic AI Plan', 'Selected AI models on the delayex platform with a standard monthly usage allowance. Chat, writing and everyday coding help.', '1 month', ACCESS, 800, 1, 1, 1],
   ['nyxa', 'own', 'Premium AI Plan', 'Everything in Basic, with a higher usage allowance, more advanced models and priority support.', '1 month', ACCESS, 3500, 1, 1, 2],
-  ['nyxa', 'own', 'Ultra AI Plan', 'Usage sized to your needs with the most capable models available on Nyxa. Priced on request.', 'Agreed on request', ACCESS, null, 1, 0, 3],
-  ['chatgpt', 'own', 'GPT AI Access', 'OpenAI GPT models through the API, delivered on the Nyxa platform. Usage agreed before you pay.', 'Agreed on request', ACCESS, null, 0, 0, 4],
+  ['nyxa', 'own', 'Ultra AI Plan', 'Usage sized to your needs with the most capable models available on delayex. Priced on request.', 'Agreed on request', ACCESS, null, 1, 0, 3],
+  ['chatgpt', 'own', 'GPT AI Access', 'OpenAI GPT models through the API, delivered on the delayex platform. Usage agreed before you pay.', 'Agreed on request', ACCESS, null, 0, 0, 4],
 ];

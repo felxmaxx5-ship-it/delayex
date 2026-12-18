@@ -1,4 +1,4 @@
-/* Nyxa marketplace — single-page frontend (no build step). */
+/* delayex marketplace — single-page frontend (no build step). */
 (() => {
 'use strict';
 
@@ -10,8 +10,8 @@ const usd = c => c == null ? 'Contact for pricing' : '$' + (c / 100).toFixed(2).
 const when = s => s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
 const STATUS_LABEL = { pending_payment: 'Awaiting payment', paid: 'Paid', processing: 'Processing', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', open: 'Open', answered: 'Answered', closed: 'Closed', draft: 'Draft', published: 'Published', archived: 'Archived' };
 const st = s => `<span class="st ${esc(s)}">${esc(STATUS_LABEL[s] || s)}</span>`;
-const SECTIONS = { own: 'Nyxa API services', authorized_sub: 'Authorized subscriptions', credits: 'Authorized credit packages' };
-const SECTION_SHORT = { own: 'Nyxa service', authorized_sub: 'Authorized subscription', credits: 'Authorized credits' };
+const SECTIONS = { own: 'delayex API services', authorized_sub: 'Authorized subscriptions', credits: 'Authorized credit packages' };
+const SECTION_SHORT = { own: 'delayex service', authorized_sub: 'Authorized subscription', credits: 'Authorized credits' };
 
 const api = async (path, { method = 'GET', body } = {}) => {
   const res = await fetch('/api' + path, {
@@ -59,7 +59,7 @@ const loadSite = async () => { S.site = await api('/site'); };
 const loadProducts = async () => { S.products = await api('/products'); };
 
 // ---------- Shared pieces ----------
-const initials = n => /^nyxa/i.test(n) ? 'NX' : String(n || '').replace(/\b(AI|API|Services)\b/gi, '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'AI';
+const initials = n => /^(nyxa|delayex)/i.test(n) ? 'DX' : String(n || '').replace(/\b(AI|API|Services)\b/gi, '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'AI';
 const logo = (src, name, big) => `<span class="lg${big ? ' big' : ''}">${src ? `<img src="${esc(src)}" alt="${esc(name)} logo" loading="lazy">` : esc(initials(name))}</span>`;
 
 const card = (p, preview) => `
@@ -147,7 +147,7 @@ V.home = () => {
   <div class="head"><span class="kick">All AI categories</span><h2>Browse by AI brand or by product type</h2>
   <p class="lead">Each brand has its own page. Brands without an authorized listing show as coming soon.</p></div>
   <div class="grid g3 mb">${Object.entries(SECTIONS).map(([k, n]) => `
-    <a class="ctile" href="#/products?s=${k}"><span class="lg">${k === 'own' ? 'NX' : k === 'credits' ? 'CR' : 'AS'}</span><div><b>${n}</b><span>${secCount(k) ? secCount(k) + ' available' : 'None listed yet'}</span></div></a>`).join('')}
+    <a class="ctile" href="#/products?s=${k}"><span class="lg">${k === 'own' ? 'DX' : k === 'credits' ? 'CR' : 'AS'}</span><div><b>${n}</b><span>${secCount(k) ? secCount(k) + ' available' : 'None listed yet'}</span></div></a>`).join('')}
   </div>
   <div class="grid g4">${S.site.categories.map(c => `
     <a class="ctile" href="#/category/${esc(c.slug)}">${logo(c.logo, c.name)}<div><b>${esc(c.name)}</b><span>${c.n ? c.n + (c.n > 1 ? ' products' : ' product') : 'Coming soon'}</span></div></a>`).join('')}
@@ -177,7 +177,7 @@ V.home = () => {
 <section class="band alt"><div class="wrap">
   <div class="panel glow row between">
     <div class="grow"><span class="kick">Customer support</span><h2>Talk to a real person</h2><p class="lead">Message us on Telegram, or open a support request from your dashboard so it stays on your account.</p></div>
-    <div class="row"><a class="btn pri tg" href="${tgLink('Hello, I need help with Nyxa.')}" target="_blank" rel="noopener">${ICON.tg} @${esc(tgHandle())}</a><a class="btn" href="#/dashboard/support">Open a request</a></div>
+    <div class="row"><a class="btn pri tg" href="${tgLink('Hello, I need help with delayex.')}" target="_blank" rel="noopener">${ICON.tg} @${esc(tgHandle())}</a><a class="btn" href="#/dashboard/support">Open a request</a></div>
   </div>
 </div></section>
 
@@ -187,7 +187,7 @@ V.home = () => {
 </div></section>`;
 };
 const FAQ = [
-  ['Are these official subscriptions from the AI companies?', 'Nyxa services are our own products, powered by AI APIs; they are not official subscriptions from any AI company. Third-party subscriptions and credit packages appear only when we hold a verified resale authorization, and the product page names it. We are not affiliated with the AI brands listed.'],
+  ['Are these official subscriptions from the AI companies?', 'delayex services are our own products, powered by AI APIs; they are not official subscriptions from any AI company. Third-party subscriptions and credit packages appear only when we hold a verified resale authorization, and the product page names it. We are not affiliated with the AI brands listed.'],
   ['How does the wallet work?', 'Submit a deposit request with your payment\'s transaction ID. Your balance increases only after our team verifies the payment. You can then pay for products instantly from your wallet.'],
   ['Can I buy without a wallet?', 'Yes. At checkout choose Telegram: we prepare a message with the product and price, and you complete payment directly with us.'],
   ['How do refunds work?', 'Open the Refund Center, pick the order and explain the reason. Every request is reviewed manually; see the Refund Policy for the conditions.'],
@@ -277,7 +277,7 @@ V.checkout.bind = params => {
     box.innerHTML = `
     <div class="panel">
       <span class="kick">Option A</span><h3>Pay with wallet</h3>
-      ${!me ? `<p class="muted small mt">Sign in to use your Nyxa wallet balance.</p><div class="row mt"><a class="btn pri" href="#/login?r=${encodeURIComponent(location.hash)}">Sign in</a><a class="btn" href="#/register?r=${encodeURIComponent(location.hash)}">Create account</a></div>`
+      ${!me ? `<p class="muted small mt">Sign in to use your delayex wallet balance.</p><div class="row mt"><a class="btn pri" href="#/login?r=${encodeURIComponent(location.hash)}">Sign in</a><a class="btn" href="#/register?r=${encodeURIComponent(location.hash)}">Create account</a></div>`
       : `<div class="total mt"><span class="muted">Available balance</span><b>${usd(me.balance_cents)}</b></div>
          ${!priced ? '<p class="notice mt">This product is priced on request, so it can\'t be paid from the wallet. Use Telegram below.</p>'
          : enough ? `<p class="muted small mt">${usd(p.price_cents)} will be taken from your balance and your order will be created straight away.</p><button class="btn pri block mt" id="payWallet">Pay ${usd(p.price_cents)} from wallet</button>`
@@ -322,37 +322,78 @@ const copy = async t => { try { await navigator.clipboard.writeText(t); toast('C
 
 // ---------- Deposit ----------
 V.deposit = () => `<section class="band"><div class="wrap">
-  ${pageHead('Wallet', 'Add balance', 'Send a payment, then submit the transaction ID. Your balance updates only after our team verifies the payment.')}
+  ${pageHead('Wallet', 'Add balance', 'Pay with Binance or contact us for other methods. Your balance is updated only after we verify your payment.')}
   <div id="depBox"></div></div></section>`;
-V.deposit.bind = async (params, q) => {
-  const box = $('#depBox');
+V.deposit.bind = (params, q) => renderDeposit($('#depBox'), q);
+
+const DEPOSIT_STEPS = [
+  'Select your preferred payment method.',
+  'Send the payment using the provided details.',
+  'Take a screenshot of your successful payment.',
+  `Send the screenshot to @${'{TG}'} on Telegram.`,
+  'Wait for manual payment verification.',
+  'Your wallet balance will be updated after confirmation.',
+];
+const screenshotMsg = (amount, txid) => `Hello, here is my payment screenshot for my delayex deposit${amount ? ' of $' + amount : ''}.${txid ? ' Transaction ID: ' + txid + '.' : ''}`;
+
+// Deposit section: used by the Deposit page and the dashboard's Deposit tab
+async function renderDeposit(box, q = {}) {
   if (!S.me) { box.innerHTML = needLogin('add balance'); return; }
   const sum = await api('/me/summary');
-  const s = S.site.settings;
-  const methods = (s.payment_methods || '').split(',').map(x => x.trim()).filter(Boolean);
+  const s = S.site.settings, tg = tgHandle();
+  const methods = (s.payment_methods || 'Binance Pay, Other').split(',').map(x => x.trim()).filter(Boolean);
   box.innerHTML = `
-  <div class="co">
-    <div class="grid">
-      <div class="stat hot"><span>Available balance</span><b>${usd(sum.balance_cents)}</b></div>
-      <div class="panel"><h3>Payment instructions</h3>
-        ${s.payment_instructions ? `<p class="pre mt">${esc(s.payment_instructions)}</p>` : `<p class="notice warn mt">Payment details haven't been published yet. Message <a href="${tgLink('Hello, how can I add balance to my Nyxa wallet?')}" target="_blank" rel="noopener">@${esc(tgHandle())}</a> on Telegram for current payment details before sending money.</p>`}
-      </div>
+  <div class="row between mb"><div class="stat"><span>Available balance</span><b>${usd(sum.balance_cents)}</b></div></div>
+
+  <div class="panel mb"><h3>How to deposit</h3>
+    <ol class="steps-list">${DEPOSIT_STEPS.map(t => `<li>${esc(t.replace('{TG}', tg))}</li>`).join('')}</ol></div>
+
+  <h3 class="mb">Payment methods</h3>
+  <div class="grid g2 mb">
+    <div class="panel pm"><span class="kick">Payment method 1</span><h3>Binance Pay / Binance ID</h3>
+      ${s.binance_id ? `<div class="idbox"><span class="muted small">Binance ID</span><b id="bnId">${esc(s.binance_id)}</b></div>
+      <button class="btn pri block" id="copyBn">Copy Binance ID</button>` : '<p class="muted mt">Binance details are not available right now. Please contact us on Telegram.</p>'}
     </div>
-    <form class="panel stack" id="depForm">
-      <h3>Submit deposit request</h3>
-      <label class="f">Amount (USD)<input name="amount" id="dAmount" type="number" min="1" max="10000" step="0.01" required value="${esc(q.need || '')}" inputmode="decimal"></label>
-      <label class="f">Payment method<select name="method" id="dMethod" required>${methods.map(m => `<option>${esc(m)}</option>`).join('')}<option>Other</option></select></label>
-      <label class="f">Transaction ID<input name="txid" id="dTx" required maxlength="120" placeholder="Reference or hash from your payment"></label>
-      <label class="f">Note (optional)<textarea name="note" id="dNote" maxlength="500"></textarea></label>
-      <p class="err"></p>
-      <button class="btn pri" type="submit">Submit Deposit Request</button>
-      <p class="tiny">Requests stay Pending until verified. Rejected requests show the reason.</p>
-    </form>
+    <div class="panel pm"><span class="kick">Payment method 2</span><h3>Other payment methods</h3>
+      <p class="muted mt">For other payment methods, please contact us on Telegram: @${esc(tg)}</p>
+      <a class="btn block mt tg" href="${tgLink('Hello, I want to add balance to my delayex wallet. Which payment methods can I use?')}" target="_blank" rel="noopener">${ICON.tg} Contact @${esc(tg)} on Telegram</a>
+    </div>
   </div>
-  <div class="head mt2"><h2>Deposit history</h2></div>
+  ${s.payment_instructions ? `<div class="panel mb"><h3>Payment notes</h3><p class="pre mt">${esc(s.payment_instructions)}</p></div>` : ''}
+
+  <div class="panel shot mb">
+    <p>After completing your payment, please send your payment screenshot to <b>@${esc(tg)}</b> on Telegram for verification.</p>
+    <a class="btn pri" id="shotBtn" href="${tgLink(screenshotMsg())}" target="_blank" rel="noopener">${ICON.tg} SEND PAYMENT SCREENSHOT</a>
+  </div>
+
+  <form class="panel stack mb" id="depForm">
+    <h3>Record your deposit</h3>
+    <p class="muted small">Tell us what you sent so we can match it to your screenshot. It stays <b>Pending</b> until we verify it.</p>
+    <div class="grid g2">
+      <label class="f">Amount (USD)<input name="amount" id="dAmount" type="number" min="1" max="10000" step="0.01" required value="${esc(q.need || '')}" inputmode="decimal"></label>
+      <label class="f">Payment method<select name="method" id="dMethod" required>${methods.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
+    </div>
+    <label class="f">Binance Order ID / Transaction ID<input name="txid" id="dTx" required maxlength="120" placeholder="From your payment receipt"></label>
+    <label class="f">Note (optional)<textarea name="note" id="dNote" maxlength="500"></textarea></label>
+    <p class="err"></p>
+    <button class="btn pri" type="submit">Submit Deposit Request</button>
+  </form>
+  <div id="depDone"></div>
+
+  <h3 class="mt2 mb">Deposit history</h3>
   ${depositTable(sum.deposits)}`;
-  onSubmit($('#depForm'), async d => { await api('/deposits', { method: 'POST', body: d }); toast('Deposit request submitted — pending verification', 'good'); V.deposit.bind({}, {}); });
-};
+  $('#copyBn', box)?.addEventListener('click', () => copy(s.binance_id));
+  onSubmit($('#depForm', box), async d => {
+    await api('/deposits', { method: 'POST', body: d });
+    const msg = screenshotMsg(d.amount, d.txid);
+    await renderDeposit(box, {});
+    $('#depDone', box).innerHTML = `<div class="panel glow mb"><span class="kick">Deposit request submitted</span><h3>Status: Pending verification</h3>
+      <p class="mt">After completing your payment, please send your payment screenshot to <b>@${esc(tg)}</b> on Telegram for verification.</p>
+      <a class="btn pri mt" href="${tgLink(msg)}" target="_blank" rel="noopener">${ICON.tg} SEND PAYMENT SCREENSHOT</a>
+      <p class="tiny mt">Your balance will be updated once we confirm the payment.</p></div>`;
+    $('#depDone', box).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
 const depositTable = list => list.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Transaction ID</th><th>Status</th><th>Note from us</th></tr></thead><tbody>
   ${list.map(d => `<tr><td data-l="Date">${when(d.created_at)}</td><td data-l="Amount" class="num">${usd(d.amount_cents)}</td><td data-l="Method">${esc(d.method)}</td><td data-l="Transaction ID"><code>${esc(d.txid)}</code></td><td data-l="Status">${st(d.status)}</td><td data-l="Note">${esc(d.admin_note)}</td></tr>`).join('')}
   </tbody></table></div>` : '<div class="empty">No deposits yet.</div>';
@@ -390,7 +431,7 @@ const refundTable = list => list.length ? `<div class="tbl"><table class="stack"
   </tbody></table></div>` : '<div class="empty">No refund requests yet.</div>';
 
 // ---------- Customer dashboard ----------
-const DASH_TABS = [['profile', 'My Profile'], ['orders', 'My Orders'], ['wallet', 'My Wallet'], ['deposits', 'Deposit History'], ['purchases', 'Purchase History'], ['refunds', 'Refund Requests'], ['support', 'Customer Support']];
+const DASH_TABS = [['profile', 'My Profile'], ['orders', 'My Orders'], ['wallet', 'My Wallet'], ['deposit', 'Deposit'], ['deposits', 'Deposit History'], ['purchases', 'Purchase History'], ['refunds', 'Refund Requests'], ['support', 'Customer Support']];
 V.dashboard = params => `<section class="band"><div class="wrap">
   ${pageHead('Dashboard', S.me ? 'Welcome, ' + esc(S.me.name) : 'Your dashboard')}
   ${S.me ? `<div class="dash"><nav class="side" aria-label="Dashboard">${DASH_TABS.map(([k, n]) => `<a href="#/dashboard/${k}" class="${(params.tab || 'profile') === k ? 'on' : ''}">${n}</a>`).join('')}</nav><div id="dashBody"><div class="skel"></div></div></div>` : needLogin('see your dashboard')}
@@ -426,9 +467,10 @@ V.dashboard.bind = async params => {
         <label class="f">Subject<input name="subject" id="tSub" required maxlength="120"></label>
         <label class="f">Message<textarea name="message" id="tMsg" required maxlength="3000"></textarea></label>
         <p class="err"></p><button class="btn pri" type="submit">Send request</button></form>
-      <div class="panel"><h3>Faster on Telegram</h3><p class="muted small mt">For quick questions, message us directly.</p><a class="btn pri mt tg" href="${tgLink('Hello, I need help with my Nyxa account.')}" target="_blank" rel="noopener">${ICON.tg} @${esc(tgHandle())}</a></div></div>
+      <div class="panel"><h3>Faster on Telegram</h3><p class="muted small mt">For quick questions, message us directly.</p><a class="btn pri mt tg" href="${tgLink('Hello, I need help with my delayex account.')}" target="_blank" rel="noopener">${ICON.tg} @${esc(tgHandle())}</a></div></div>
       <h3 class="mt2 mb">My requests</h3>${sum.tickets.length ? `<div class="grid">${sum.tickets.map(t => `<div class="item"><div class="row between"><b>${esc(t.subject)}</b>${st(t.status)}</div><p class="pre small">${esc(t.message)}</p>${t.admin_reply ? `<div class="notice"><b>Our reply</b><p class="pre">${esc(t.admin_reply)}</p></div>` : ''}<span class="tiny">${when(t.created_at)}</span></div>`).join('')}</div>` : '<div class="empty">No support requests yet.</div>'}`,
   };
+  if (tab === 'deposit') { await renderDeposit(body); return; }
   body.innerHTML = (views[tab] || views.profile)();
   onSubmit($('#profForm'), async d => { await api('/me', { method: 'PATCH', body: d }); await loadMe(); toast('Profile saved', 'good'); });
   onSubmit($('#pwForm'), async (d, f) => { await api('/me/password', { method: 'POST', body: d }); f.reset(); toast('Password updated', 'good'); });
@@ -445,7 +487,7 @@ const authView = mode => () => `<section class="band"><div class="wrap narrow">
     <p class="err"></p>
     <button class="btn pri" type="submit">${mode === 'login' ? 'Sign in' : 'Create account'}</button>
     <p class="small muted">${mode === 'login' ? 'New here? <a href="#/register">Create an account</a>' : 'Already have an account? <a href="#/login">Sign in</a>'}</p>
-    ${mode === 'login' ? `<p class="tiny">Forgot your password? Message <a href="${tgLink('Hello, I need help signing in to Nyxa.')}" target="_blank" rel="noopener">@${esc(tgHandle())}</a> from the Telegram account on your profile.</p>` : ''}
+    ${mode === 'login' ? `<p class="tiny">Forgot your password? Message <a href="${tgLink('Hello, I need help signing in to delayex.')}" target="_blank" rel="noopener">@${esc(tgHandle())}</a> from the Telegram account on your profile.</p>` : ''}
   </form></div></section>`;
 V.login = authView('login'); V.register = authView('register');
 V.login.bind = V.register.bind = (params, q) => onSubmit($('#authForm'), async d => {
@@ -474,12 +516,12 @@ V.page = params => {
     ${pageHead('Contact Us', 'Customer support', 'We answer on Telegram. Signed-in customers can also open a support request that stays on their account.')}
     <div class="grid g2">
       <div class="panel glow"><h3>Telegram</h3><p class="muted small mt">Sales and support</p><p class="price mt">@${esc(tgHandle())}</p>
-        <div class="row mt"><a class="btn pri tg" href="${tgLink('Hello, I need help with Nyxa.')}" target="_blank" rel="noopener">${ICON.tg} Open Telegram</a><button class="btn" id="copyTg">Copy username</button></div></div>
+        <div class="row mt"><a class="btn pri tg" href="${tgLink('Hello, I need help with delayex.')}" target="_blank" rel="noopener">${ICON.tg} Open Telegram</a><button class="btn" id="copyTg">Copy username</button></div></div>
       <div class="panel"><h3>Support request</h3><p class="muted small mt">Track replies in your dashboard.</p><a class="btn mt" href="#/dashboard/support">Open a request</a></div>
     </div></div></section>`;
   const pg = PAGES[params.key];
   if (!pg) return notFound();
-  return `<section class="band"><div class="wrap narrow2">${pageHead('Nyxa', pg[0])}<div class="panel"><p class="pre">${esc(S.site.settings[pg[1]])}</p></div></div></section>`;
+  return `<section class="band"><div class="wrap narrow2">${pageHead('delayex', pg[0])}<div class="panel"><p class="pre">${esc(S.site.settings[pg[1]])}</p></div></div></section>`;
 };
 V.page.bind = () => $('#copyTg')?.addEventListener('click', () => copy('@' + tgHandle()));
 const notFound = () => `<section class="band"><div class="wrap"><div class="empty">Page not found. <a href="#/">Go home</a></div></div></section>`;
@@ -737,7 +779,7 @@ ADM.customers = async box => {
 // ---- Settings ----
 ADM.settings = async box => {
   const s = await api('/admin/settings');
-  const F = [['site_name', 'Site name', 'input'], ['telegram', 'Telegram username (without @)', 'input'], ['payment_methods', 'Payment methods (comma separated, shown on the deposit form)', 'input'],
+  const F = [['site_name', 'Site name', 'input'], ['telegram', 'Telegram username (without @)', 'input'], ['binance_id', 'Binance ID (shown on the Deposit page)', 'input'], ['payment_methods', 'Payment methods (comma separated, shown on the deposit form)', 'input'],
     ['payment_instructions', 'Payment instructions shown on the deposit page (account details, wallet address, etc.)', 'textarea'],
     ['refund_policy', 'Refund policy', 'textarea'], ['about', 'About us', 'textarea'], ['terms', 'Terms and conditions', 'textarea'], ['privacy', 'Privacy policy', 'textarea']];
   box.innerHTML = `<h2 class="mb">Settings</h2><form class="stack" id="setForm">
@@ -787,13 +829,14 @@ async function route() {
   $('#nav').classList.remove('open'); $('#catDD').classList.remove('open');
   window.scrollTo(0, 0);
   if (view && view.bind) { try { await view.bind(params, q); } catch (e) { toast(e.message, 'bad'); } }
-  document.title = (S.site?.settings.site_name || 'Nyxa') + (path ? ' — ' + (path.split('/')[0].replace(/^\w/, c => c.toUpperCase())) : ' — AI marketplace');
+  const nm = S.site?.settings.site_name || 'delayex';
+  document.title = (nm.toLowerCase() === 'delayex' ? '𝙙𝙚𝙡𝙖𝙮𝙚𝙭' : nm) + (path ? ' — ' + (path.split('/')[0].replace(/^\w/, c => c.toUpperCase())) : '');
 }
 async function refreshAll() {
   await Promise.all([loadSite(), loadProducts()]);
   $('#siteName').textContent = S.site.settings.site_name;
   $$('.tgName').forEach(e => e.textContent = '@' + tgHandle());
-  $$('footer a.tg').forEach(a => a.href = tgLink('Hello, I need help with Nyxa.'));
+  $$('footer a.tg').forEach(a => a.href = tgLink('Hello, I need help with delayex.'));
   renderCatMenu();
 }
 
