@@ -560,7 +560,7 @@ function productEditor(p, cats, preset = {}) {
     <label class="f">Program name<input name="program" id="e_prog" maxlength="160" value="${esc(v.auth_program)}" placeholder="Official reseller / partner program"></label>
     <label class="f">Reference (agreement or partner ID)<input name="reference" id="e_ref" maxlength="160" value="${esc(v.auth_reference)}"></label>
     <label class="f">Internal notes<textarea name="notes" id="e_notes" maxlength="1000">${esc(v.auth_notes)}</textarea></label>
-    <label class="check"><input type="checkbox" name="verified" id="e_ver" ${v.auth_verified ? 'checked' : ''}>I have checked the documents and this authorization is valid</label>
+    <label class="check"><input type="checkbox" name="verified" id="e_ver" ${v.auth_verified ? 'checked' : ''}>I've confirmed in writing that the provider permits this resale, and that the items are genuine and redeemable</label>
     ${v.auth_verified_at ? `<p class="tiny">Verified ${when(v.auth_verified_at)}</p>` : ''}
     <p class="err"></p><button class="btn" type="submit">Save authorization</button>
   </form>` : p ? '' : '<p class="notice mt">For authorized subscriptions or credit packages: save as Draft first, then reopen the product to record and verify the authorization.</p>'}`,

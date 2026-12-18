@@ -73,9 +73,6 @@ async function setup(env) {
   try { version = Number((await db.prepare(`SELECT value FROM settings WHERE key='schema_version'`).first())?.value || 0); } catch { }
   if (version < SCHEMA_VERSION) {
     await db.batch(SCHEMA.map(s => db.prepare(s)));
-    for (let v = 2; v <= SCHEMA_VERSION; v++) for (const sql of MIGRATIONS[v] || []) {
-      try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
-    }
     const st = Object.entries(DEFAULT_SETTINGS).map(([k, v]) => db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)').bind(k, v));
     const hasCats = await db.prepare('SELECT 1 FROM categories LIMIT 1').first();
     if (!hasCats) {
@@ -84,8 +81,11 @@ async function setup(env) {
         `INSERT INTO products(category_id,section,name,description,duration,access_type,price_cents,status,featured,popular,sort)
          SELECT id,?,?,?,?,?,?,'published',?,?,? FROM categories WHERE slug=?`).bind(sec, name, desc, dur, acc, price, feat, pop, sort, slug)));
     }
-    st.push(db.prepare(`INSERT INTO settings(key,value) VALUES ('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).bind(String(SCHEMA_VERSION)));
     await db.batch(st);
+    for (let v = Math.max(2, version + 1); v <= SCHEMA_VERSION; v++) for (const sql of MIGRATIONS[v] || []) {
+      try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
+    }
+    await db.prepare(`INSERT INTO settings(key,value) VALUES ('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).bind(String(SCHEMA_VERSION)).run();
   }
   // First admin from secrets ADMIN_EMAIL / ADMIN_PASSWORD — only while no admin exists.
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD && !(await db.prepare(`SELECT 1 FROM users WHERE role='admin'`).first())) {

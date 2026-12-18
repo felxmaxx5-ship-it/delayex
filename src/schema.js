@@ -1,9 +1,25 @@
 // D1 schema and first-run data. Applied automatically by the Worker (idempotent).
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 // Changes to existing databases, by version. Each statement runs once; "duplicate column" errors are ignored.
 export const MIGRATIONS = {
   2: ["ALTER TABLE products ADD COLUMN plan TEXT DEFAULT ''"],
+  // AI Subscriptions category with four gift-link drafts. Unpublished, no selling price:
+  // they need a verified resale authorization in Admin before they can be published.
+  3: [
+    `INSERT INTO categories(slug,name,blurb,sort) SELECT 'ai-subscriptions','AI Subscriptions','Gift subscriptions redeemed on the buyer''s own account. Independent seller, not affiliated with the providers.',1
+       WHERE NOT EXISTS (SELECT 1 FROM categories WHERE slug='ai-subscriptions')`,
+    ...[
+      ['Claude Pro Gift Link', 'Pro', 'Official reference price: $20/month (Anthropic, US web price, checked 18 Dec 2026). This is not the Nyxa selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 1],
+      ['Claude Max Gift Link', 'Max', 'Official reference price: from $100/month (Anthropic, US web price, checked 18 Dec 2026). This is not the Nyxa selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 2],
+      ['Claude Ultra Gift Link', 'Ultra', 'Official reference price: $200/month (Anthropic, US web price, checked 18 Dec 2026). This is not the Nyxa selling price.', 'Claude gift link, redeemed by the buyer on their own Claude account at claude.ai/gift/redeem. Gifts expire 365 days after purchase.', 3],
+      ['ChatGPT Plus Gift', 'Plus', 'Official reference price: $20/month (OpenAI, billed monthly, checked 18 Dec 2026). This is not the Nyxa selling price.', 'ChatGPT gift, redeemed by the buyer on their own ChatGPT account. Availability depends on OpenAI\'s gift rules for the buyer\'s country.', 4],
+    ].map(([name, plan, desc, access, sort]) =>
+      `INSERT INTO products(category_id,section,name,plan,description,duration,access_type,price_cents,status,sort)
+       SELECT c.id,'authorized_sub','${name}','${plan}','${desc.replace(/'/g, "''")}','1 Month','${access.replace(/'/g, "''")}',NULL,'draft',${sort}
+       FROM categories c WHERE c.slug='ai-subscriptions'
+       AND NOT EXISTS (SELECT 1 FROM products WHERE name='${name}')`),
+  ],
 };
 
 export const SCHEMA = [
