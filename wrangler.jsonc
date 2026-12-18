@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nyxa-marketplace",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // Static frontend. Only /api/* and /uploads/* run the Worker; everything else is served free from assets.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/uploads/*"]
+  },
+  // D1 database. Cloudflare creates it automatically on first deploy.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "nyxa-db" }
+  ]
+  // Secrets (set in the Cloudflare dashboard, never in this file):
+  //   ADMIN_EMAIL, ADMIN_PASSWORD  -> creates the first admin account
+}

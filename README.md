@@ -1,83 +1,82 @@
-# Nyxa AI Marketplace
+# Nyxa AI Marketplace — Cloudflare Workers + D1
 
-A full-stack marketplace: Node.js + Express API, SQLite database, and a no-build frontend in a black and electric-blue theme.
+A full-stack AI marketplace that runs on Cloudflare's **free** Workers plan:
 
-## What's included
+- **Hosting**: a Worker serves the API, and Workers Static Assets serve the frontend.
+- **Database**: Cloudflare D1 (SQLite) holds accounts, wallets, orders, deposits, refunds, tickets, settings and logos.
+- **Address**: `https://nyxa-marketplace.<your-subdomain>.workers.dev`
 
-- **Storefront**: home page, product catalog with search, brand categories (13), and three product types: Nyxa API services, Authorized subscriptions and Authorized credit packages.
-- **Checkout**: shows the product's logo, name, duration, credits, access type, warranty, price and total. You can pay in two ways:
-  - **Wallet**: the balance is checked on the server, the purchase is recorded in the ledger, and an order ID is issued straight away.
-  - **Telegram**: an order is created and Telegram opens with the product, price and order ID typed into the message. Guests can also buy on Telegram without an order record.
-- **Wallet and deposits**: customers submit the amount, payment method and transaction ID. The balance changes only when an admin approves the deposit. Duplicate transaction IDs are refused, and a rejected deposit needs a reason.
-- **Refund Center**: shows your policy (editable), a request form for paid orders, and status tracking. When an admin approves a refund, they can credit the wallet in full or in part.
-- **Customer dashboard**: My Profile, My Orders, My Wallet, Deposit History, Purchase History, Refund Requests and Customer Support (tickets plus Telegram).
-- **Admin panel**: overview, products, categories (with logo upload), orders, deposits, refunds, customer requests, customers and roles, settings, and an activity log.
-- **Resale authorization gate**: a product in *Authorized subscriptions* or *Credit packages* can't be published until you record the program and reference and tick it as verified. Un-verifying a product takes it offline. The server enforces this rule, not just the UI.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=REPO_URL)
 
-## Run it
+## Deploy (free)
 
-Requires Node.js 18 or newer.
+1. Click **Deploy to Cloudflare** above. Sign in to Cloudflare or create a free account; no card is needed. Then connect GitHub when asked.
+2. Keep the project name `nyxa-marketplace`. Cloudflare creates the **D1 database** for you.
+3. If it asks for secrets, enter:
+   - `ADMIN_EMAIL`: your admin login email
+   - `ADMIN_PASSWORD`: 10+ characters
 
-```bash
-npm install
-npm run create-admin -- you@yourdomain.com "a-long-strong-password" "Your Name"
-npm run dev            # http://localhost:3000
-```
+   If it doesn't ask, open the Worker → **Settings → Variables and Secrets** after the first deploy and add both as **Secret**.
+4. Click **Deploy**. When the build finishes, Cloudflare shows your `*.workers.dev` link.
+5. Open the link and sign in with your admin email and password. The tables and starter products are created automatically on the first visit.
 
-For production use `npm start`. It sets `NODE_ENV=production`, which enables secure cookies and HSTS. On Windows, set the variable yourself instead.
-
-Environment variables:
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `3000` | HTTP port |
-| `DATA_DIR` | `./data` | Holds the SQLite database (`nyxa.db`) and uploaded logos |
-| `NODE_ENV` | — | Set to `production` behind HTTPS |
-
-## Deploy
-
-- **VPS** (Hetzner, DigitalOcean, Lightsail, etc.): run it with `pm2` or systemd behind Nginx or Caddy with HTTPS.
-- **Render or Railway**: attach a **persistent disk** and point `DATA_DIR` at it. Without one, the database is wiped on each deploy.
-- **Back up `DATA_DIR`** regularly. It holds every order, deposit and balance.
-- Run it over HTTPS only. In production the sign-in cookie is set to `Secure`.
+Each push to the GitHub repo redeploys automatically.
 
 ## Before you go live
 
-1. Go to **Admin > Settings**:
-   - Add your **payment instructions** (until you do, the deposit page tells customers to ask on Telegram).
-   - Set your payment methods.
-   - Rewrite the **Refund Policy, Terms and Privacy Policy**. They are marked DRAFT and must match how you actually operate.
-2. Go to **Admin > Products** and check the Nyxa plan descriptions, durations and access types. They were written as starting points.
-3. Logos: upload a brand's logo (**Admin > Categories**) only if you have that brand's permission, for example under a reseller or partner agreement. Otherwise categories show initials.
-4. Third-party products: add them as **Draft**, then record the authorization (program name and agreement or partner ID), verify it, and publish.
+- **Admin → Settings**: add your payment instructions and payment methods. Rewrite the **Refund Policy, Terms and Privacy Policy**, which are marked DRAFT.
+- **Admin → Products**: check the Nyxa plan details.
+- **Logos**: upload a brand's logo only if your agreement with that brand allows it.
+- **Third-party products**: save as Draft, record the authorization (program and agreement ID), verify it, then publish. The server refuses to publish an unverified one.
 
-## Security notes
+## Free-plan limits
 
-- Passwords are hashed with scrypt. Sessions use random tokens that are stored hashed, in an httpOnly, SameSite=Lax cookie.
+| Limit | Free plan | What it means here |
+|---|---|---|
+| Worker requests | 100,000 / day | Counts API calls only. Page loads, CSS and JS are static assets: free and unlimited. |
+| CPU per request | 10 ms | Passwords use PBKDF2 at 30,000 iterations to fit. On Workers Paid, raise this with the `PW_ITERATIONS` variable (old passwords still work). |
+| D1 rows read | 5 million / day | |
+| D1 rows written | 100,000 / day | Every sign-in, order, deposit or ticket writes a few rows. |
+| D1 storage | 500 MB per database | Logos are stored in D1 (max 512 KB each), so keep them small. |
+| Point-in-time recovery | 7 days | |
+
+When a daily limit is reached, the API stops working until 00:00 UTC. Data is not lost. The site does not switch to a paid plan by itself.
+
+Data persists permanently in D1. Back it up now and then with `npx wrangler d1 export nyxa-db --remote --output backup.sql`.
+
+## Local development
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars   # set an admin email/password
+npm run dev                      # http://localhost:8787 (uses a local D1 copy)
+```
+
+## Security
+
+- Passwords use PBKDF2-SHA256 with a per-user salt.
+- Session tokens are stored hashed. The session cookie is HttpOnly, Secure and SameSite=Lax.
 - Every write request must be JSON with an `X-Nyxa: 1` header, which blocks cross-site form posts.
-- Sign-in, sign-up, deposits, refunds and tickets are rate-limited.
+- Sign-in, sign-up, deposits, refunds, orders and tickets are rate-limited, with the counters kept in D1.
 - Roles:
   - `admin`: everything.
-  - `staff`: orders and customer requests, and can view deposits and refunds.
-  - `customer`: their own account only.
-- Wallet money moves only through ledger rows (`wallet_tx`). Deposit approval and wallet purchase each run in a single database transaction.
-- Logo uploads accept only PNG, JPEG or WebP up to 512 KB, with the file signature checked. SVG is refused. Uploads are served with a sandbox CSP.
-- A strict Content-Security-Policy is applied: no inline scripts or styles.
+  - `staff`: orders and tickets, and can view deposits and refunds.
+  - `customer`: their own data only.
+- Money moves only through `wallet_tx` ledger rows, inside atomic D1 batches. A unique index makes it impossible to credit the same deposit or refund twice.
+- Logos must be PNG, JPEG or WebP, and the file signature is checked. SVG is refused.
+- A strict CSP is set in `public/_headers`.
 
 ## Not included yet
 
-- Email (verification, password reset, receipts). A customer who forgets their password has to contact you. For admins, rerun `create-admin` to reset.
-- Automatic payment checks. Every deposit and Telegram payment is verified by hand.
+- Email (verification, password reset, receipts).
+- Automatic payment checks; all payments are verified by hand.
 - Two-factor sign-in for admins.
 
-## Project layout
+## Layout
 
 ```
-server.js            API, auth, permissions, static hosting
-db.js                schema, default settings, seed data
-scripts/create-admin.js
-public/index.html    page shell
-public/app.js        frontend (router, views, admin)
-public/styles.css    theme
-data/                database and uploads (created at runtime; back this up)
+src/worker.js      API, auth, permissions, database setup
+src/schema.js      tables, default settings, starter products
+public/            frontend (index.html, app.js, styles.css, _headers)
+wrangler.jsonc     Cloudflare config (assets + D1 binding)
 ```

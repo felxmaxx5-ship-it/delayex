@@ -1,0 +1,3 @@
+# First admin account. Created automatically the first time the site runs, only if no admin exists yet.
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=choose-a-password-of-10-or-more-characters

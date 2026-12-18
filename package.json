@@ -2,18 +2,14 @@
   "name": "nyxa-marketplace",
   "version": "1.0.0",
   "description": "Nyxa AI marketplace",
-  "main": "server.js",
+  "main": "src/worker.js",
   "scripts": {
-    "start": "NODE_ENV=production node server.js",
-    "dev": "node server.js",
-    "create-admin": "node scripts/create-admin.js"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
-  "dependencies": {
-    "better-sqlite3": "^11.10.0",
-    "express": "^4.22.3"
+  "private": true,
+  "devDependencies": {
+    "wrangler": "^4.176.0"
   },
-  "engines": {
-    "node": ">=18"
-  },
-  "private": true
+  "type": "module"
 }
