@@ -87,14 +87,14 @@ async function setup(env) {
     }
     await db.prepare(`INSERT INTO settings(key,value) VALUES ('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).bind(String(SCHEMA_VERSION)).run();
   }
-  // First admin from secrets ADMIN_EMAIL / ADMIN_PASSWORD — only while no admin exists.
-  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD && !(await db.prepare(`SELECT 1 FROM users WHERE role='admin'`).first())) {
-    if (String(env.ADMIN_PASSWORD).length >= 10) {
-      const email = String(env.ADMIN_EMAIL).toLowerCase().trim();
-      const ex = await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
-      if (ex) await db.prepare(`UPDATE users SET role='admin' WHERE id=?`).bind(ex.id).run();
-      else await db.prepare(`INSERT INTO users(email,name,pass_hash,role) VALUES (?,?,?,'admin')`).bind(email, 'Admin', await hashPw(env.ADMIN_PASSWORD, env)).run();
-    }
+  // Admin from secrets: the account whose email matches ADMIN_EMAIL is always made admin.
+  // If no account has that email yet, one is created with ADMIN_PASSWORD (10+ characters).
+  if (env.ADMIN_EMAIL) {
+    const email = String(env.ADMIN_EMAIL).toLowerCase().trim();
+    const ex = await db.prepare('SELECT id,role FROM users WHERE email=?').bind(email).first();
+    if (ex && ex.role !== 'admin') await db.prepare(`UPDATE users SET role='admin' WHERE id=?`).bind(ex.id).run();
+    else if (!ex && env.ADMIN_PASSWORD && String(env.ADMIN_PASSWORD).length >= 10)
+      await db.prepare(`INSERT INTO users(email,name,pass_hash,role) VALUES (?,?,?,'admin')`).bind(email, 'Admin', await hashPw(env.ADMIN_PASSWORD, env)).run();
   }
 }
 
