@@ -65,7 +65,8 @@ const logo = (src, name, big) => `<span class="lg${big ? ' big' : ''}">${src ? `
 const card = p => `
 <article class="card">
   ${p.offer_label ? `<span class="badge tag offer">${esc(p.offer_label)}</span>` : p.popular ? '<span class="badge tag blue">Popular</span>' : p.featured ? '<span class="badge tag blue">Featured</span>' : ''}
-  <div class="brand">${logo(p.logo, p.category_name)}<div><h3>${esc(p.name)}</h3><div class="cat">${esc(p.category_name)} · ${SECTION_SHORT[p.section]}</div></div></div>
+  <div class="brand">${logo(p.logo, p.category_name)}<div><b class="bname">${esc(p.category_name)}</b><div class="cat">${SECTION_SHORT[p.section]}</div></div></div>
+  <h3 class="pname">${esc(p.name)}</h3>
   ${p.plan ? `<div class="tags"><span class="tag blue">${esc(p.plan)}</span></div>` : ''}
   ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
   <dl class="specs">
@@ -587,7 +588,7 @@ ADM.categories = async box => {
         <label class="f">Sort<input name="sort" id="c_s${c.id}" type="number" value="${c.sort}"></label></div></div>
       <label class="f">Short description<input name="blurb" id="c_b${c.id}" value="${esc(c.blurb)}" maxlength="300"></label>
       <div class="row between"><label class="check"><input type="checkbox" name="active" id="c_a${c.id}" ${c.active ? 'checked' : ''}>Visible</label>
-        <div class="row"><label class="btn sm">Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-logo="${c.id}"></label>
+        <div class="row"><label class="btn sm">Upload logo<input type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp" class="hidden" data-logo="${c.id}"></label>
         ${c.logo ? `<button type="button" class="btn sm danger" data-rmlogo="${c.id}">Remove logo</button>` : ''}
         <button class="btn sm pri" type="submit">Save</button></div></div>
       <p class="err"></p>

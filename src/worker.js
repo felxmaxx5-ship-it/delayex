@@ -391,17 +391,26 @@ route('PUT', /^\/api\/admin\/categories\/(\d+)$/, '*', async ({ db, body, p }) =
     str(body.name, 60, { required: true, label: 'Name' }), str(body.blurb, 300), int(body.sort), bool(body.active), Number(p[1]));
   return json({ ok: true });
 });
-// Logo: PNG/JPEG/WebP up to 512 KB, stored in D1. SVG refused (can carry scripts).
+// Logo: PNG/JPEG/WebP/SVG up to 512 KB, stored in D1.
+// SVG is checked for scripts, event handlers and external references, and every upload is served
+// with a sandbox CSP, so an SVG can't run code even if it is opened directly.
+const SVG_BLOCK = /<script|<foreignObject|<iframe|<embed|<object|\bon[a-z]+\s*=|javascript:|data:text\/html|<!ENTITY|xlink:href\s*=\s*["'](?!#)|\bhref\s*=\s*["'](?!#)/i;
 route('POST', /^\/api\/admin\/categories\/(\d+)\/logo$/, '*', async ({ db, body, user, p }) => {
   const c = await one(db, 'SELECT id,slug FROM categories WHERE id=?', Number(p[1]));
   if (!c) throw new HttpError(404, 'Not found');
   if (body.remove) { await run(db, `UPDATE categories SET logo='' WHERE id=?`, c.id); return json({ ok: true }); }
-  const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.dataUrl || ''));
-  if (!m) throw bad('Upload a PNG, JPEG or WebP image');
+  const m = /^data:image\/(png|jpeg|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.dataUrl || ''));
+  if (!m) throw bad('Upload an SVG, PNG, JPEG or WebP image');
   const bin = atob(m[2]); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   if (buf.length > 512 * 1024) throw bad('Logo must be 512 KB or smaller');
-  const sig = { png: '89504e47', jpeg: 'ffd8ff', webp: '52494646' }[m[1]];
-  if (!hex(buf.slice(0, 4)).startsWith(sig)) throw bad('That file is not a valid image');
+  if (m[1] === 'svg+xml') {
+    const text = new TextDecoder().decode(buf);
+    if (!/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(text)) throw bad('That file is not a valid SVG');
+    if (SVG_BLOCK.test(text)) throw bad('This SVG contains scripts, links or embedded content. Export a plain SVG and try again.');
+  } else {
+    const sig = { png: '89504e47', jpeg: 'ffd8ff', webp: '52494646' }[m[1]];
+    if (!hex(buf.slice(0, 4)).startsWith(sig)) throw bad('That file is not a valid image');
+  }
   const f = await one(db, 'INSERT INTO files(mime,data) VALUES (?,?) RETURNING id', 'image/' + m[1], buf);
   await db.batch([db.prepare('UPDATE categories SET logo=? WHERE id=?').bind(`/uploads/${f.id}`, c.id), audit(db, user.id, 'category.logo', c.slug)]);
   return json({ ok: true });

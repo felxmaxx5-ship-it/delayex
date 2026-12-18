@@ -105,8 +105,8 @@ nav.main a:hover,nav.main a.on,.navbtn:hover{color:var(--ink);background:var(--g
 .card.mini{padding:16px 18px;flex-direction:row;align-items:center;gap:14px}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 .brand{display:flex;gap:12px;align-items:center}
-.lg{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;background:#11151b;border:1px solid var(--line2);overflow:hidden;font:700 15px var(--head);color:var(--blue2)}
-.lg img{width:100%;height:100%;object-fit:contain;padding:6px;background:#fff}
+.lg{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;background:linear-gradient(180deg,#151a21,#0c0f14);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;font:700 15px var(--head);color:var(--blue2)}
+.lg img{width:100%;height:100%;object-fit:contain;padding:8px}
 .lg.big{width:64px;height:64px;font-size:20px;border-radius:16px}
 .brand .cat{font-size:13px;color:var(--mute)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -252,3 +252,8 @@ textarea.tall{min-height:220px}
 .wrapchips{flex-wrap:wrap;overflow:visible}
 .wrapchips .lg{width:26px;height:26px;border-radius:8px;font-size:10px}
 .nowrap{flex-wrap:nowrap;gap:6px}
+
+.bname{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+.card .pname{font-size:20px}
+.card:hover .lg{border-color:rgba(31,139,255,.45)}
+@media(max-width:600px){.bhead .btn{display:none}}
