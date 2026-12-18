@@ -6,7 +6,7 @@ A full-stack AI marketplace that runs on Cloudflare's **free** Workers plan:
 - **Database**: Cloudflare D1 (SQLite) holds accounts, wallets, orders, deposits, refunds, tickets, settings and logos.
 - **Address**: `https://nyxa-marketplace.<your-subdomain>.workers.dev`
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=REPO_URL)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/felxmaxx5-ship-it/delayex)
 
 ## Deploy (free)
 
