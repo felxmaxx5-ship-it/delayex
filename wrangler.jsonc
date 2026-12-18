@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "observability": { "enabled": true },
+  // One-time admin claim: SHA-256 of a private claim code. Works only while the site has no admin.
+  "vars": { "ADMIN_CLAIM_HASH": "1f6921a65da9c7d900f743abba5de13199fd604027acd45f4dd7b413ecb5dc82" },
   // Static frontend. Only /api/* and /uploads/* run the Worker; everything else is served free from assets.
   "assets": {
     "directory": "./public",

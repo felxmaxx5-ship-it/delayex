@@ -454,6 +454,19 @@ V.login.bind = V.register.bind = (params, q) => onSubmit($('#authForm'), async d
   location.hash = q.r && q.r.startsWith('#/') ? q.r : '#/dashboard';
 });
 
+// ---------- One-time admin claim ----------
+V.claim = params => `<section class="band"><div class="wrap narrow"><div class="panel glow stack">
+  <h1 class="h2">Claim admin access</h1>
+  ${S.me ? `<p class="muted">You're signed in as <b>${esc(S.me.email)}</b>. This makes that account the site's admin. It works once, only while the site has no admin.</p>
+  <button class="btn pri" id="claimBtn">Make this account admin</button><p class="err" id="claimErr"></p>`
+  : needLogin('claim admin access')}
+</div></div></section>`;
+V.claim.bind = params => $('#claimBtn')?.addEventListener('click', async e => {
+  e.target.disabled = true;
+  try { await api('/admin-claim', { method: 'POST', body: { code: params.code } }); await loadMe(); toast('You are now the admin', 'good'); location.hash = '#/admin'; }
+  catch (err) { $('#claimErr').textContent = err.message; e.target.disabled = false; }
+});
+
 // ---------- Info pages ----------
 const PAGES = { about: ['About Us', 'about'], terms: ['Terms and Conditions', 'terms'], privacy: ['Privacy Policy', 'privacy'], 'refund-policy': ['Refund Policy', 'refund_policy'] };
 V.page = params => {
@@ -758,7 +771,7 @@ ADM.audit = async box => {
 const ROUTES = [
   [/^$/, 'home'], [/^products$/, 'products'], [/^category\/([\w-]+)$/, 'category', ['cat']], [/^checkout\/(\d+)$/, 'checkout', ['id']],
   [/^deposit$/, 'deposit'], [/^refunds$/, 'refunds'], [/^dashboard(?:\/(\w+))?$/, 'dashboard', ['tab']], [/^admin(?:\/(\w+))?$/, 'admin', ['tab']],
-  [/^login$/, 'login'], [/^register$/, 'register'], [/^page\/([\w-]+)$/, 'page', ['key']],
+  [/^claim\/([0-9a-f]{40})$/, 'claim', ['code']], [/^login$/, 'login'], [/^register$/, 'register'], [/^page\/([\w-]+)$/, 'page', ['key']],
 ];
 const current = { view: null, params: {} };
 async function route() {

@@ -189,6 +189,17 @@ route('POST', /^\/api\/auth\/logout$/, null, async ({ db, sessionHash }) => {
   return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
 });
 
+// One-time admin claim: a signed-in user with the private claim code becomes admin, only while no admin exists.
+route('POST', /^\/api\/admin-claim$/, 'user', async ({ db, body, user, env, ip }) => {
+  await limit(db, 'claim:' + ip, 10, 36e5);
+  if (!env.ADMIN_CLAIM_HASH) throw new HttpError(404, 'Not available');
+  if (await one(db, `SELECT 1 FROM users WHERE role='admin'`)) throw bad('This site already has an admin. The claim link no longer works.');
+  const code = str(body.code, 100);
+  if (!code || (await sha256(code)) !== env.ADMIN_CLAIM_HASH) throw new HttpError(403, 'This claim code is not valid');
+  await db.batch([db.prepare(`UPDATE users SET role='admin' WHERE id=?`).bind(user.id), audit(db, user.id, 'admin.claim', user.email)]);
+  return json({ ok: true });
+});
+
 // ---------- Customer ----------
 route('GET', /^\/api\/me$/, null, async ({ db, user }) => {
   if (!user) return json({ user: null });
