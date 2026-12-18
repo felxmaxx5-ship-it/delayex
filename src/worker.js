@@ -1,5 +1,5 @@
 // Nyxa marketplace — Cloudflare Worker (API) + D1 (database). Static files in /public are served by Workers Assets.
-import { SCHEMA, SCHEMA_VERSION, DEFAULT_SETTINGS, CATEGORIES, SEED_PRODUCTS } from './schema.js';
+import { SCHEMA, SCHEMA_VERSION, MIGRATIONS, DEFAULT_SETTINGS, CATEGORIES, SEED_PRODUCTS } from './schema.js';
 
 const SESSION_DAYS = 14;
 // PBKDF2 iterations. Kept moderate so a login fits the free plan's 10 ms CPU limit.
@@ -73,6 +73,9 @@ async function setup(env) {
   try { version = Number((await db.prepare(`SELECT value FROM settings WHERE key='schema_version'`).first())?.value || 0); } catch { }
   if (version < SCHEMA_VERSION) {
     await db.batch(SCHEMA.map(s => db.prepare(s)));
+    for (let v = 2; v <= SCHEMA_VERSION; v++) for (const sql of MIGRATIONS[v] || []) {
+      try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
+    }
     const st = Object.entries(DEFAULT_SETTINGS).map(([k, v]) => db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)').bind(k, v));
     const hasCats = await db.prepare('SELECT 1 FROM categories LIMIT 1').first();
     if (!hasCats) {
@@ -127,11 +130,11 @@ const PERMS = { admin: ['*'], staff: ['orders', 'tickets', 'view'], customer: []
 const can = (user, perm) => !!user && (PERMS[user.role] || []).some(p => p === '*' || p === perm);
 
 // ---------- Products ----------
-const PUBLIC_PRODUCT = `SELECT p.id,p.section,p.name,p.description,p.duration,p.credits,p.access_type,p.price_cents,p.warranty,
+const PUBLIC_PRODUCT = `SELECT p.id,p.section,p.name,p.plan,p.description,p.duration,p.credits,p.access_type,p.price_cents,p.warranty,
   p.featured,p.popular,p.offer_label,p.auth_program,c.slug category,c.name category_name,c.logo
   FROM products p JOIN categories c ON c.id=p.category_id
   WHERE p.status='published' AND c.active=1 AND (p.section='own' OR p.auth_verified=1)`;
-const snapshot = p => JSON.stringify({ name: p.name, category: p.category_name, section: p.section, duration: p.duration, credits: p.credits, access_type: p.access_type, warranty: p.warranty, price_cents: p.price_cents, logo: p.logo });
+const snapshot = p => JSON.stringify({ name: p.name, plan: p.plan, category: p.category_name, section: p.section, duration: p.duration, credits: p.credits, access_type: p.access_type, warranty: p.warranty, price_cents: p.price_cents, logo: p.logo });
 const parseSnap = o => ({ ...o, snapshot: JSON.parse(o.snapshot) });
 
 // =====================================================================
@@ -323,6 +326,7 @@ async function readProduct(db, b, verified = 0) {
   const p = {
     category_id: cat.id, section: b.section, status,
     name: str(b.name, 120, { required: true, label: 'Name' }),
+    plan: str(b.plan, 80),
     description: str(b.description, 1500), duration: str(b.duration, 60), credits: str(b.credits, 60),
     access_type: str(b.access_type, 300),
     price_cents: money(b.price, { min: 0, max: 100000, label: 'Price', nullable: true }),

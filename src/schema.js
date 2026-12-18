@@ -1,5 +1,10 @@
 // D1 schema and first-run data. Applied automatically by the Worker (idempotent).
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+// Changes to existing databases, by version. Each statement runs once; "duplicate column" errors are ignored.
+export const MIGRATIONS = {
+  2: ["ALTER TABLE products ADD COLUMN plan TEXT DEFAULT ''"],
+};
 
 export const SCHEMA = [
  "CREATE TABLE IF NOT EXISTS users ( id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, telegram TEXT DEFAULT '', pass_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','staff','admin')), created_at TEXT NOT NULL DEFAULT (datetime('now')) )",

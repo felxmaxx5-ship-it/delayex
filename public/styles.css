@@ -242,3 +242,13 @@ textarea.tall{min-height:220px}
 .access{font-size:13.5px;color:var(--mute);padding:10px 12px;border-radius:10px;background:var(--glass);border:1px solid var(--line)}
 .access b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:2px}
 .specs{flex:0}.card .access{flex:1}
+
+/* Brand catalog */
+.bblock{margin-bottom:40px}
+.bhead{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.bhead h2{font-size:clamp(22px,2.6vw,28px)}
+.bhead h3{font-size:18px}
+.soon{display:grid;gap:10px;padding:18px;border-radius:var(--r);border:1px dashed var(--line2)}
+.wrapchips{flex-wrap:wrap;overflow:visible}
+.wrapchips .lg{width:26px;height:26px;border-radius:8px;font-size:10px}
+.nowrap{flex-wrap:nowrap;gap:6px}

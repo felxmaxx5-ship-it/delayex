@@ -66,6 +66,7 @@ const card = p => `
 <article class="card">
   ${p.offer_label ? `<span class="badge tag offer">${esc(p.offer_label)}</span>` : p.popular ? '<span class="badge tag blue">Popular</span>' : p.featured ? '<span class="badge tag blue">Featured</span>' : ''}
   <div class="brand">${logo(p.logo, p.category_name)}<div><h3>${esc(p.name)}</h3><div class="cat">${esc(p.category_name)} · ${SECTION_SHORT[p.section]}</div></div></div>
+  ${p.plan ? `<div class="tags"><span class="tag blue">${esc(p.plan)}</span></div>` : ''}
   ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
   <dl class="specs">
     ${p.duration ? `<div><dt>Duration</dt><dd>${esc(p.duration)}</dd></div>` : ''}
@@ -216,11 +217,19 @@ V.products.bind = (params, q) => {
   const draw = () => {
     const t = term.trim().toLowerCase();
     const list = S.products.filter(p => (!cat || p.category === cat) && (!s || p.section === s) &&
-      (!t || [p.name, p.category_name, p.description, p.duration, p.credits, p.access_type].join(' ').toLowerCase().includes(t)));
+      (!t || [p.name, p.plan, p.category_name, p.description, p.duration, p.credits, p.access_type].join(' ').toLowerCase().includes(t)));
     const empty = s && s !== 'own'
       ? 'Nothing listed here yet. We only list third-party products once our resale authorization is verified.'
-      : cat && !t ? 'No authorized products in this category yet.' : 'No products match your search.';
-    $('#pgrid').innerHTML = grid(list, empty);
+      : cat && !t ? 'No products in this category yet.' : 'No products match your search.';
+    if (cat || t) { $('#pgrid').innerHTML = grid(list, empty); return; }
+    // Catalog view: one block per brand, brands without products collected at the end
+    const cats = S.site.categories, withP = cats.filter(c => list.some(p => p.category === c.slug)), soon = cats.filter(c => !withP.includes(c));
+    $('#pgrid').innerHTML = (withP.length ? withP.map(c => { const items = list.filter(p => p.category === c.slug); return `
+      <section class="bblock" aria-label="${esc(c.name)}">
+        <div class="bhead">${logo(c.logo, c.name, true)}<div class="grow"><h2>${esc(c.name)}</h2><span class="muted small">${items.length} ${items.length > 1 ? 'plans' : 'plan'}${c.blurb ? ' · ' + esc(c.blurb) : ''}</span></div><a class="btn sm ghost" href="#/category/${esc(c.slug)}">View brand</a></div>
+        <div class="grid g3">${items.map(card).join('')}</div>
+      </section>`; }).join('') : `<div class="empty">${empty}</div>`)
+      + (soon.length ? `<div class="soon"><span class="muted small">Coming soon</span><div class="chips wrapchips">${soon.map(c => `<a class="chip" href="#/category/${esc(c.slug)}">${logo(c.logo, c.name)}${esc(c.name)}</a>`).join('')}</div></div>` : '');
   };
   $('#secTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b) return;
@@ -243,6 +252,7 @@ V.checkout = params => {
       ${p.description ? `<p class="desc mt">${esc(p.description)}</p>` : ''}
       <dl class="specs mt">
         <div><dt>Product</dt><dd>${esc(p.name)}</dd></div>
+        ${p.plan ? `<div><dt>Plan</dt><dd>${esc(p.plan)}</dd></div>` : ''}
         <div><dt>Duration</dt><dd>${esc(p.duration || '—')}</dd></div>
         <div><dt>Credits</dt><dd>${esc(p.credits || '—')}</dd></div>
         <div><dt>Access type</dt><dd>${esc(p.access_type || '—')}</dd></div>
@@ -388,7 +398,7 @@ V.dashboard.bind = async params => {
   const tab = params.tab || 'profile', body = $('#dashBody');
   const sum = await api('/me/summary');
   const orderItem = o => `<div class="item"><div class="row between"><div class="brand">${logo(o.snapshot.logo, o.snapshot.category)}<div><b>${esc(o.snapshot.name)}</b><div class="tiny">${esc(o.code)} · ${when(o.created_at)}</div></div></div>${st(o.status)}</div>
-    <div class="tags">${o.snapshot.duration ? `<span class="tag">${esc(o.snapshot.duration)}</span>` : ''}${o.snapshot.credits ? `<span class="tag">${esc(o.snapshot.credits)} credits</span>` : ''}<span class="tag">${o.method === 'wallet' ? 'Wallet' : 'Telegram'}</span><span class="tag blue">${usd(o.amount_cents)}</span></div>
+    <div class="tags">${o.snapshot.plan ? `<span class="tag">${esc(o.snapshot.plan)}</span>` : ''}${o.snapshot.duration ? `<span class="tag">${esc(o.snapshot.duration)}</span>` : ''}${o.snapshot.credits ? `<span class="tag">${esc(o.snapshot.credits)} credits</span>` : ''}<span class="tag">${o.method === 'wallet' ? 'Wallet' : 'Telegram'}</span><span class="tag blue">${usd(o.amount_cents)}</span></div>
     ${o.delivery_note ? `<div class="notice"><b>Delivery details</b><p class="pre">${esc(o.delivery_note)}</p></div>` : ''}
     <div class="row">${o.status === 'pending_payment' ? `<a class="btn sm pri" href="${tgLink(`Hello, I want to pay for order ${o.code} (${o.snapshot.name}, ${usd(o.amount_cents)}).`)}" target="_blank" rel="noopener">${ICON.tg} Pay on Telegram</a>` : ''}
     ${['paid', 'processing', 'delivered'].includes(o.status) ? `<a class="btn sm" href="#/refunds?order=${esc(o.code)}">Request refund</a>` : ''}</div></div>`;
@@ -498,22 +508,32 @@ ADM.overview = (box, s) => {
 ADM.products = async box => {
   const [list, cats] = await Promise.all([api('/admin/products'), api('/admin/categories')]);
   const authCell = p => p.section === 'own' ? '<span class="tiny">Not required</span>' : p.auth_verified ? st('approved').replace('Approved', 'Verified') : '<span class="st pending">Not verified</span>';
-  box.innerHTML = `<div class="row between mb"><h2>Products</h2><button class="btn pri" id="addP">Add product</button></div>
-  <p class="muted small mb">Customers see only Published products. Authorized subscriptions and credit packages also need a verified authorization.</p>
-  <div class="tbl"><table class="stack"><thead><tr><th>Product</th><th>Category</th><th>Section</th><th>Price</th><th>Status</th><th>Authorization</th><th></th></tr></thead><tbody>
-  ${list.map(p => `<tr><td data-l="Product"><b>${esc(p.name)}</b><div class="tiny">${esc(p.duration)}</div></td><td data-l="Category">${esc(p.category_name)}</td><td data-l="Section">${SECTION_SHORT[p.section]}</td><td data-l="Price" class="num">${usd(p.price_cents)}</td><td data-l="Status">${st(p.status)}</td><td data-l="Authorization">${authCell(p)}</td><td data-l=""><button class="btn sm" data-edit="${p.id}">Edit</button></td></tr>`).join('')}
-  </tbody></table></div>`;
+  const withP = cats.filter(c => list.some(p => p.category_id === c.id)), empty = cats.filter(c => !withP.includes(c));
+  const row = p => `<tr><td data-l="Product"><b>${esc(p.name)}</b>${p.plan ? ` <span class="tag blue">${esc(p.plan)}</span>` : ''}<div class="tiny">${esc([p.duration, p.credits && p.credits + ' credits'].filter(Boolean).join(' · '))}</div></td><td data-l="Section">${SECTION_SHORT[p.section]}</td><td data-l="Price" class="num"><b>${usd(p.price_cents)}</b></td><td data-l="Status">${st(p.status)}</td><td data-l="Authorization">${authCell(p)}</td><td data-l=""><div class="row nowrap"><button class="btn sm" data-edit="${p.id}">Edit</button><button class="btn sm ghost" data-dup="${p.id}">Duplicate</button></div></td></tr>`;
+  box.innerHTML = `<div class="row between mb"><h2>Product catalog</h2><button class="btn pri" id="addP">Add product</button></div>
+  <p class="muted small mb">${list.length} products in ${withP.length} brands. Customers see only Published products; authorized subscriptions and credit packages also need a verified authorization.</p>
+  ${withP.map(c => `<section class="bblock">
+    <div class="bhead">${logo(c.logo, c.name)}<div class="grow"><h3>${esc(c.name)}</h3><span class="tiny">${(n => n + (n === 1 ? ' product' : ' products'))(list.filter(p => p.category_id === c.id).length)}</span></div><button class="btn sm" data-addto="${c.id}">Add to ${esc(c.name)}</button></div>
+    <div class="tbl"><table class="stack"><thead><tr><th>Product</th><th>Section</th><th>Price</th><th>Status</th><th>Authorization</th><th></th></tr></thead><tbody>
+    ${list.filter(p => p.category_id === c.id).map(row).join('')}</tbody></table></div></section>`).join('')}
+  ${empty.length ? `<div class="soon"><span class="muted small">Brands with no products yet</span><div class="chips wrapchips">${empty.map(c => `<button class="chip" data-addto="${c.id}">${logo(c.logo, c.name)}Add to ${esc(c.name)}</button>`).join('')}</div></div>` : ''}`;
   $('#addP').addEventListener('click', () => productEditor(null, cats));
-  box.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) productEditor(list.find(p => p.id === Number(b.dataset.edit)), cats); });
+  box.addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]'), du = e.target.closest('[data-dup]'), at = e.target.closest('[data-addto]');
+    if (ed) productEditor(list.find(p => p.id === Number(ed.dataset.edit)), cats);
+    if (du) { const o = list.find(p => p.id === Number(du.dataset.dup)); productEditor(null, cats, { ...o, name: o.name + ' (copy)', status: 'draft', auth_verified: 0 }); }
+    if (at) productEditor(null, cats, { category_id: Number(at.dataset.addto) });
+  });
 };
-function productEditor(p, cats) {
-  const v = p || { section: 'own', status: 'draft', category_id: cats[0]?.id };
+function productEditor(p, cats, preset = {}) {
+  const v = p || { section: 'own', status: 'draft', category_id: cats[0]?.id, ...preset };
   const opt = (val, cur, label) => `<option value="${esc(val)}" ${String(val) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
   openModal(`
-  <div class="row between mb"><h2>${p ? 'Edit product' : 'Add product'}</h2><button class="btn sm ghost" data-close>Close</button></div>
+  <div class="row between mb"><h2>${p ? 'Edit product' : preset.name ? 'Duplicate product' : 'Add product'}</h2><button class="btn sm ghost" data-close>Close</button></div>
   <form class="stack" id="pForm">
     <div class="grid g2">
       <label class="f">Product name<input name="name" id="e_name" required maxlength="120" value="${esc(v.name)}"></label>
+      <label class="f">Plan (e.g. Pro, Ultra, 5X — shown as a badge)<input name="plan" id="e_plan" maxlength="80" value="${esc(v.plan)}"></label>
       <label class="f">Category<select name="category_id" id="e_cat">${cats.map(c => opt(c.id, v.category_id, c.name)).join('')}</select></label>
       <label class="f">Section<select name="section" id="e_sec">${Object.entries(SECTIONS).map(([k, n]) => opt(k, v.section, n)).join('')}</select></label>
       <label class="f">Status<select name="status" id="e_status">${['draft', 'published', 'archived'].map(k => opt(k, v.status, STATUS_LABEL[k])).join('')}</select></label>
